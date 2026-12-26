@@ -8,6 +8,7 @@ permissions: {}
 
 jobs:
   check-template:
+    if: github.event.pull_request.user.type != 'Bot' # el robot de versiones no usa la plantilla
     runs-on: ubuntu-latest
 
     steps:

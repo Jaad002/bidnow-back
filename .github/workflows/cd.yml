@@ -1,0 +1,95 @@
+# CD: al fusionar en main, publica la imagen y la despliega en staging.
+# Antes repite el CI entero: si algo falla, no se publica nada.
+# A producción se pasa a mano, con el workflow "Produccion".
+name: CD
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# De uno en uno, y sin cancelar: un despliegue no se deja a medias.
+concurrency: cd
+
+jobs:
+  ci:
+    name: CI
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      security-events: write # solo lo usa Fortify, si se enciende
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      FOD_CLIENT_ID: ${{ secrets.FOD_CLIENT_ID }}
+      FOD_CLIENT_SECRET: ${{ secrets.FOD_CLIENT_SECRET }}
+
+  publicar:
+    name: Publicar en Docker Hub
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      LOCAL_IMAGE: bidnow-backend:${{ github.sha }}
+      REPO: ${{ secrets.DOCKERHUB_USERNAME }}/bidnow-backend
+    steps:
+      # Es la misma imagen que ha escaneado el CI, sin reconstruirla.
+      - name: Recoger la imagen del CI
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: imagen
+      - name: Login en Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      # El hash del commit identifica la versión; "latest" es solo comodidad.
+      - name: Publicar
+        run: |
+          docker load -i imagen.tar
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag "$LOCAL_IMAGE" "$REPO:$tag"
+            docker push "$REPO:$tag"
+          done
+
+  staging:
+    name: Desplegar en staging
+    needs: publicar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # escribe en la rama gitops; Argo CD hace el resto
+    concurrency: gitops
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/bidnow-backend
+        run: bash deploy/gitops.sh staging "$REPO" "$GITHUB_SHA"
+
+  # Mantiene abierta una PR con la próxima versión y su CHANGELOG, calculados a partir
+  # de los commits (feat:, fix:). Al fusionarla, crea la versión y etiqueta la imagen.
+  release:
+    name: Versión y changelog
+    needs: publicar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - name: Login en Docker Hub
+        if: steps.release.outputs['back-endArqHexagonal--release_created'] == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Poner el número de versión a la imagen ya publicada
+        if: steps.release.outputs['back-endArqHexagonal--release_created'] == 'true'
+        env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/bidnow-backend
+          VERSION: ${{ steps.release.outputs['back-endArqHexagonal--version'] }}
+        run: docker buildx imagetools create -t "$REPO:$VERSION" "$REPO:$GITHUB_SHA"
