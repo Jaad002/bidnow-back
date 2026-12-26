@@ -7,7 +7,8 @@ repositorio [`bidnow-infra`](https://github.com/Jaad002/bidnow-infra).
 
 | Archivo | Para qué |
 |---|---|
-| `.github/workflows/cd-pipeline.yml` | Prueba, analiza, publica la imagen y la lleva a staging |
+| `.github/workflows/ci.yml` | Comprueba cada pull request: tests, seguridad, chart e imagen |
+| `.github/workflows/cd.yml` | Al fusionar en `main`: repite el CI, publica la imagen y la lleva a staging |
 | `.github/workflows/produccion.yml` | Botón para pasar a producción o volver atrás |
 | `deploy/chart/` | Cómo se ejecuta BidNow en Kubernetes (Helm) |
 | `deploy/gitops.sh` | Escribe en la rama `gitops`, que vigila Argo CD |
