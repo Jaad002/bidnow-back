@@ -1,0 +1,10 @@
+config:
+  DB_NAME: bidnow_production
+  DB_USER: bidnow_production
+externalSecret:
+  enabled: true
+  keys:
+    - bidnow/production/app # lo rellena Terraform
+    - bidnow/production/externos # lo rellenas tu: SENDGRID_API_KEY, EMAIL_FROM, SPRING_DATA_MONGODB_URI y APP_ADMIN_EMAILS (opcional)
+route: { environment: production }
+monitoring: { enabled: true }
