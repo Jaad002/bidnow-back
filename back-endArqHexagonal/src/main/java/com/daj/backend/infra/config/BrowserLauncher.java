@@ -15,9 +15,12 @@ public class BrowserLauncher {
 
     @EventListener(ApplicationReadyEvent.class)
     public void openBrowser() {
-        // Hacemos el código "Defensivo": Evitamos errores si estamos en un Docker sin pantalla
-        // "java.awt.headless" es una propiedad que dice si hay monitor o no
-        System.setProperty("java.awt.headless", "false");
+        // Spring dice siempre que no hay pantalla; al quitarlo, Java lo comprueba de verdad.
+        // En Docker o en GitHub Actions no la hay, y no se abre nada.
+        System.clearProperty("java.awt.headless");
+        if (GraphicsEnvironment.isHeadless()) {
+            return;
+        }
 
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
