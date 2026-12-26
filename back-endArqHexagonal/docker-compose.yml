@@ -1,0 +1,70 @@
+services:
+
+  mysqldb:
+    image: mysql:8.0
+    container_name: MySQLServer
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ${DB_NAME}
+      MYSQL_USER: ${DB_USER}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - bidnow-network
+
+  mongoDB:
+    image: mongo:latest
+    container_name: MongodbServer
+    restart: always
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - bidnow-network
+
+  backend:
+    image: ${DOCKERHUB_USERNAME}/bidnow-backend:latest
+    container_name: Backend_BidNow
+    restart: always
+    depends_on:
+      - mysqldb
+      - mongoDB
+    ports:
+      - "3000:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysqldb
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+
+      SPRING_DATA_MONGODB_URI: mongodb://${MONGO_USER}:${MONGO_PASSWORD}@mongoDB:27017/${MONGO_DB_NAME}?authSource=admin
+
+      SENDGRID_API_KEY: ${SENDGRID_API_KEY}
+      EMAIL_FROM: ${EMAIL_FROM}
+      JWT_SECRET: ${JWT_SECRET}
+      APP_STORAGE_UPLOAD_DIR: /app/uploads
+      APP_API_BASE_URL: ${APP_API_BASE_URL}
+      APP_STORAGE_BASE_URL: ${APP_STORAGE_BASE_URL}
+      APP_FRONTEND_URL: ${APP_FRONTEND_URL}
+    volumes:
+      - ./uploads_docker:/app/uploads
+    networks:
+      - bidnow-network
+
+volumes:
+  mysql_data:
+  mongo_data:
+
+networks:
+  bidnow-network:
+    driver: bridge

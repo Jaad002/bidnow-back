@@ -1,0 +1,239 @@
+# Integración continua: probar -> analizar -> construir imagen -> escanear -> publicar.
+# En una pull request se comprueba todo, pero no se publica nada.
+# Al fusionar en main, además, se publica la imagen y se despliega en staging.
+# A producción se pasa a mano, con el workflow "Produccion".
+#
+# Las actions se fijan por hash de commit: una etiqueta como "v4" se puede mover
+# a otro código; un hash, no.
+name: CI/CD Pipeline Pro - Spring Boot
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Mínimo privilegio: el token automático de GitHub solo puede leer.
+permissions:
+  contents: read
+
+# Si subes otro commit a la misma PR, se cancela la ejecución anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Tests y SonarCloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: back-endArqHexagonal
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Sonar necesita el historial para saber qué código es nuevo
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '21'
+          distribution: temurin
+          cache: maven
+
+      - name: Tests y cobertura
+        env:
+          SENDGRID_API_KEY: dummy-for-tests # la app exige la variable; no se envían correos
+        run: mvn -B -ntp clean verify
+
+      - name: SonarCloud y quality gate
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >-
+          mvn -B -ntp sonar:sonar
+          -Dsonar.projectKey=Jaad002_bidnow-back
+          -Dsonar.organization=jaad002
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+          -Dsonar.qualitygate.wait=true
+
+      - name: Guardar informes de test
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: informes-test
+          path: back-endArqHexagonal/target/surefire-reports
+          retention-days: 7
+
+  secrets:
+    name: Secretos (Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # revisa todo el historial, no solo lo último
+          persist-credentials: false
+      - name: Buscar claves
+        run: >-
+          docker run --rm -v "$PWD:/repo:ro" -e GIT_CONFIG_COUNT=1
+          -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --no-banner
+
+  sast:
+    name: Seguridad del código (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Analizar
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" -w /src semgrep/semgrep:1.190.0
+          semgrep scan --config p/java --config p/dockerfile
+          --severity ERROR --error --metrics=off
+
+  # Apagado hasta que tengas cuenta de Fortify on Demand. Para encenderlo, en
+  # Settings > Secrets and variables > Actions: variables FORTIFY_ENABLED=true y
+  # FOD_URL; secretos FOD_CLIENT_ID y FOD_CLIENT_SECRET.
+  fortify:
+    name: Seguridad del código (Fortify)
+    if: vars.FORTIFY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: fortify/github-action@0540f6aefd95d12a5fbed40f406d825fad64330e # v3.1.1
+        env:
+          FOD_URL: ${{ vars.FOD_URL }}
+          FOD_CLIENT_ID: ${{ secrets.FOD_CLIENT_ID }}
+          FOD_CLIENT_SECRET: ${{ secrets.FOD_CLIENT_SECRET }}
+
+  chart:
+    name: Chart de Helm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Helm
+        run: |
+          for env in local staging production; do
+            helm lint deploy/chart -f "deploy/chart/values-$env.yaml" --set image.repository=x,image.tag=y
+          done
+      - name: Trivy - configuración insegura
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          skip-dirs: deploy/local
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+  image:
+    name: Imagen Docker (Trivy y Docker Hub)
+    needs: [test, secrets, sast, chart]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      LOCAL_IMAGE: bidnow-backend:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Construir (sin publicar)
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: back-endArqHexagonal
+          load: true
+          tags: ${{ env.LOCAL_IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Trivy - informe (no bloquea)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+
+      - name: Trivy - bloquear si hay críticas con arreglo
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.LOCAL_IMAGE }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Login en Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Se publica exactamente la imagen escaneada, sin reconstruirla.
+      # El hash del commit identifica la versión; "latest" es solo comodidad.
+      - name: Publicar
+        if: github.event_name == 'push'
+        env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/bidnow-backend
+        run: |
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag "$LOCAL_IMAGE" "$REPO:$tag"
+            docker push "$REPO:$tag"
+          done
+
+  staging:
+    name: Desplegar en staging
+    if: github.event_name == 'push'
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # escribe en la rama gitops; Argo CD hace el resto
+    concurrency: gitops
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/bidnow-backend
+        run: bash deploy/gitops.sh staging "$REPO" "$GITHUB_SHA"
+
+  # Mantiene abierta una PR con la próxima versión y su CHANGELOG, calculados a partir
+  # de los commits (feat:, fix:). Al fusionarla, crea la versión y etiqueta la imagen.
+  release:
+    name: Versión y changelog
+    if: github.event_name == 'push'
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+      - name: Login en Docker Hub
+        if: steps.release.outputs['back-endArqHexagonal--release_created'] == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Poner el número de versión a la imagen ya publicada
+        if: steps.release.outputs['back-endArqHexagonal--release_created'] == 'true'
+        env:
+          REPO: ${{ secrets.DOCKERHUB_USERNAME }}/bidnow-backend
+          VERSION: ${{ steps.release.outputs['back-endArqHexagonal--version'] }}
+        run: docker buildx imagetools create -t "$REPO:$VERSION" "$REPO:$GITHUB_SHA"

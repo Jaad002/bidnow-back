@@ -1,0 +1,1216 @@
+openapi: 3.1.0
+info:
+  title: OpenAPI definition
+  version: v0
+servers:
+- description: Generated server url
+  url: http://localhost
+tags:
+- description: Solo para administradores
+  name: Administración - API
+- description: Operaciones para la administración y gestión de perfiles de usuario
+  name: Gestión de usuarios - API
+- description: Operaciones CRUD para la gestión de artículos de la subasta
+  name: Gestión de artículos - API
+- description: API de mensajería en tiempo real y conversaciones
+  name: Chat
+- description: Operaciones para la gestión y realización de pujas en las subastas
+  name: Gestión de pujas - API
+paths:
+  /v1/admin/articles/{id}/withdraw:
+    post:
+      description: "Lo borra aunque tenga pujas y avisa por correo al vendedor, con\
+        \ el motivo, y a quien iba ganando."
+      operationId: withdrawArticle
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+      summary: Retirar un anuncio
+      tags:
+      - Administración - API
+  /v1/admin/users:
+    get:
+      description: Por nombre o email. El total va en la cabecera X-Total-Count.
+      operationId: searchUsers
+      parameters:
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+          default: ""
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 24
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUserResponse"
+          description: OK
+      summary: Buscar usuarios
+      tags:
+      - Administración - API
+  /v1/admin/users/{id}/block:
+    delete:
+      description: Puede volver a entrar y sus artículos se ven otra vez. Las pujas
+        borradas no vuelven.
+      operationId: unblockUser
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      summary: Desbloquear a un usuario
+      tags:
+      - Administración - API
+    put:
+      description: "Le cierra la sesión, esconde sus artículos y borra sus pujas en\
+        \ las subastas abiertas."
+      operationId: blockUser
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      summary: Bloquear a un usuario
+      tags:
+      - Administración - API
+  /v1/articles:
+    get:
+      description: "Con state=ACTIVE, solo las subastas abiertas, primero las que\
+        \ antes acaban. La cabecera X-Total-Count dice cuántos hay en total. Máximo\
+        \ 100 por página."
+      operationId: getAllArticle
+      parameters:
+      - in: query
+        name: state
+        required: false
+        schema:
+          type: string
+          enum:
+          - ACTIVE
+          - FINALIZED
+      - in: query
+        name: page
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - in: query
+        name: size
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 24
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Listar artículos por páginas
+      tags:
+      - Gestión de artículos - API
+    post:
+      description: Crea un artículo recibiendo datos y una imagen (Multipart File).
+      operationId: createArticle
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ArticleRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Crear un nuevo artículo
+      tags:
+      - Gestión de artículos - API
+  /v1/articles/category/{category}:
+    get:
+      description: "Devuelve los artículos de una categoría, primero los que cierran\
+        \ antes. No distingue mayúsculas."
+      operationId: getArticlesByCategory
+      parameters:
+      - in: path
+        name: category
+        required: true
+        schema:
+          type: string
+          enum:
+          - GENERAL
+          - DEPORTES
+          - ELECTRONICA
+          - MODA
+          - HOGAR
+          - MOTOR
+          - JUGUETES
+          - COLECCIONISMO
+          - LIBROS
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Obtener artículos de una categoría
+      tags:
+      - Gestión de artículos - API
+  /v1/articles/search:
+    get:
+      description: "Busca un texto en el título o la descripción, sin distinguir mayú\
+        sculas."
+      operationId: searchArticles
+      parameters:
+      - in: query
+        name: q
+        required: false
+        schema:
+          type: string
+          default: ""
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Buscar artículos
+      tags:
+      - Gestión de artículos - API
+  /v1/articles/seller/{sellerId}:
+    get:
+      description: Devuelve una lista con todos los artículos publicados por un vendedor
+        específico.
+      operationId: getArticlesBySeller
+      parameters:
+      - in: path
+        name: sellerId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Obtener artículos de un vendedor
+      tags:
+      - Gestión de artículos - API
+  /v1/articles/{id}:
+    delete:
+      description: Elimina permanentemente un artículo de la base de datos por su
+        ID.
+      operationId: deleteArticle
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          description: OK
+      summary: Eliminar un artículo
+      tags:
+      - Gestión de artículos - API
+    get:
+      description: Busca y devuelve el detalle completo de un artículo específico.
+      operationId: getArticle
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Obtener artículo por ID
+      tags:
+      - Gestión de artículos - API
+    patch:
+      description: Actualiza solo los campos proporcionados de un artículo existente
+        (Patch).
+      operationId: patchArticle
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArticleUpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Actualizar artículo (Parcial)
+      tags:
+      - Gestión de artículos - API
+    put:
+      description: Actualiza toda la información de un artículo existente. Requiere
+        enviar todos los campos.
+      operationId: updateArticle
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArticleUpdateRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ArticleResponse"
+          description: OK
+      summary: Actualizar artículo (Completo)
+      tags:
+      - Gestión de artículos - API
+  /v1/articles/{id}/contact:
+    get:
+      description: "El vendedor ve el email del ganador, y el ganador el del vendedor.\
+        \ Nadie más puede verlo."
+      operationId: getContact
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ContactResponse"
+          description: OK
+      summary: Contacto al terminar la subasta
+      tags:
+      - Gestión de artículos - API
+  /v1/auth/forgot-password:
+    post:
+      description: "Envía un enlace por correo. Responde igual exista o no la cuenta,\
+        \ para no revelar quién está registrado."
+      operationId: forgotPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordForgotRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+      summary: Pedir una contraseña nueva
+      tags:
+      - auth-controller
+  /v1/auth/google:
+    post:
+      operationId: googleLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties:
+                type: string
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - auth-controller
+  /v1/auth/login:
+    post:
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      tags:
+      - auth-controller
+  /v1/auth/reset-password:
+    post:
+      description: "Usa el código del enlace, que dura 30 minutos y solo sirve una\
+        \ vez."
+      operationId: resetPassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordResetConfirmRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+      summary: Guardar la contraseña nueva
+      tags:
+      - auth-controller
+  /v1/bid:
+    get:
+      description: "Devuelve el historial completo de todas las pujas realizadas en\
+        \ la plataforma, sin filtros. Solo para administradores."
+      operationId: getAllBid
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BidResponse"
+          description: OK
+      summary: Listar todas las pujas
+      tags:
+      - Gestión de pujas - API
+    post:
+      description: Registra una nueva puja para un artículo. Se valida que el monto
+        supere la puja actual y que el usuario no sea el vendedor.
+      operationId: createBid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BidRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BidResponse"
+          description: OK
+      summary: Realizar una nueva puja
+      tags:
+      - Gestión de pujas - API
+  /v1/bid/article/{articleId}:
+    get:
+      description: "Devuelve todas las pujas asociadas a un artículo específico, ú\
+        til para ver la competencia y el historial de precios."
+      operationId: getBidsByArticle
+      parameters:
+      - in: path
+        name: articleId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BidResponse"
+          description: OK
+      summary: Historial de pujas de un artículo
+      tags:
+      - Gestión de pujas - API
+  /v1/bid/mine:
+    get:
+      description: "Los artículos en los que ha pujado quien ha iniciado sesión, con\
+        \ su puja más alta."
+      operationId: getMyBids
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MyBidResponse"
+          description: OK
+      summary: Mis pujas
+      tags:
+      - Gestión de pujas - API
+  /v1/bid/user/{userId}:
+    get:
+      description: Obtiene la lista de todas las pujas que ha realizado un usuario
+        específico.
+      operationId: getBidsByUser
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BidResponse"
+          description: OK
+      summary: Historial de pujas de un usuario
+      tags:
+      - Gestión de pujas - API
+  /v1/bid/{id}:
+    get:
+      description: Recupera los detalles completos de una puja específica buscando
+        por su identificador único.
+      operationId: getBitById
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BidResponse"
+          description: OK
+      summary: Obtener puja por ID
+      tags:
+      - Gestión de pujas - API
+  /v1/chat/conversations:
+    get:
+      description: "Devuelve un mapa de conversaciones de chat indexado por chatId\
+        \ (= articleId). Cada entrada incluye: titulo del articulo, imagen, último\
+        \ mensaje, nombre del remitente, timestamp y estado leído/no leído. Solo aparecen\
+        \ los chats de artículos en los que el usuario ha pujado."
+      operationId: getUserConversations
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/ChatConversationResponse"
+          description: Conversaciones devueltas correctamente
+        "401":
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/ChatConversationResponse"
+          description: No autenticado
+        "404":
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: "#/components/schemas/ChatConversationResponse"
+          description: Usuario no encontrado
+      summary: Obtener todas las conversaciones del usuario autenticado
+      tags:
+      - Chat
+  /v1/chat/{articleId}:
+    get:
+      description: Devuelve todos los mensajes del chat asociado al artículo. Marca
+        automáticamente el chat como leído para el usuario autenticado.
+      operationId: getHistory
+      parameters:
+      - in: path
+        name: articleId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+          description: Historial devuelto correctamente
+        "401":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+          description: No autenticado
+        "404":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+          description: Artículo no encontrado
+      summary: Obtener historial de mensajes de un chat
+      tags:
+      - Chat
+  /v1/chat/{articleId}/read:
+    post:
+      description: Registra que el usuario autenticado ha leído todos los mensajes
+        del chat del artículo indicado. Útil para actualizar el indicador de mensajes
+        no leídos sin necesidad de cargar el historial completo.
+      operationId: markAsRead
+      parameters:
+      - in: path
+        name: articleId
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "204":
+          description: Marcado como leído correctamente
+        "401":
+          description: No autenticado
+      summary: Marcar chat como leído
+      tags:
+      - Chat
+  /v1/users:
+    get:
+      description: Devuelve el listado completo de usuarios registrados en la plataforma.
+        Solo para administradores.
+      operationId: getAllUser
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserResponse"
+          description: OK
+      summary: Listar todos los usuarios
+      tags:
+      - Gestión de usuarios - API
+    post:
+      description: Crea una nueva cuenta de usuario en el sistema con los datos básicos
+        proporcionados.
+      operationId: createUser
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+      summary: Registrar un nuevo usuario
+      tags:
+      - Gestión de usuarios - API
+  /v1/users/articles/{id}:
+    get:
+      description: Obtiene la lista de todos los usuarios que han realizado al menos
+        una puja en un artículo específico.
+      operationId: getUsersByArticleId
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserResponse"
+          description: OK
+      summary: Usuarios interesados en un artículo
+      tags:
+      - Gestión de usuarios - API
+  /v1/users/{id}:
+    get:
+      description: Busca y recupera la información detallada de un usuario específico
+        mediante su identificador único.
+      operationId: getUserById
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+      summary: Obtener usuario por ID
+      tags:
+      - Gestión de usuarios - API
+    patch:
+      description: "Permite actualizar información del perfil (nombre, email, etc.)\
+        \ y subir una nueva foto. Recibe datos en formato 'multipart/form-data'."
+      operationId: updateUser
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UserUpdateRequest"
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserResponse"
+          description: OK
+      summary: Actualizar perfil y foto
+      tags:
+      - Gestión de usuarios - API
+  /v1/users/{id}/password:
+    put:
+      description: Pide la actual. Cierra las demás sesiones y devuelve un token nuevo
+        para seguir en esta.
+      operationId: changePassword
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PasswordChangeRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+          description: OK
+      summary: Cambiar la contraseña
+      tags:
+      - Gestión de usuarios - API
+components:
+  schemas:
+    AdminUserResponse:
+      type: object
+      description: Datos de un usuario que solo ve un administrador
+      properties:
+        blocked:
+          type: boolean
+        email:
+          type: string
+        id:
+          type: integer
+          format: int64
+        profilePhotoUrl:
+          type: string
+        registrationDate:
+          type: string
+          format: date-time
+        role:
+          type: string
+          enum:
+          - USER
+          - ADMIN
+        username:
+          type: string
+    ArticleRequest:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+          - GENERAL
+          - DEPORTES
+          - ELECTRONICA
+          - MODA
+          - HOGAR
+          - MOTOR
+          - JUGUETES
+          - COLECCIONISMO
+          - LIBROS
+        closingDate:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        imageFile:
+          type: string
+          format: binary
+        startingPrice:
+          type: number
+          exclusiveMinimum: 0
+        title:
+          type: string
+          description: Nombre completo del artículo
+          example: Balon de fútbol
+          maxLength: 100
+          minLength: 0
+      required:
+      - category
+      - closingDate
+      - imageFile
+      - startingPrice
+      - title
+    ArticleResponse:
+      type: object
+      description: Modelo de respuesta con la información pública de un artículo
+      properties:
+        articleState:
+          type: string
+          description: "Estado actual de la subasta (ACTIVE, CLOSED, etc.)"
+          enum:
+          - ACTIVE
+          - FINALIZED
+          example: ACTIVE
+        bidsCount:
+          type: integer
+          format: int32
+          description: Número de pujas
+          example: 7
+        category:
+          type: string
+          description: Categoría del artículo
+          enum:
+          - GENERAL
+          - DEPORTES
+          - ELECTRONICA
+          - MODA
+          - HOGAR
+          - MOTOR
+          - JUGUETES
+          - COLECCIONISMO
+          - LIBROS
+          example: ELECTRONICA
+        closingDate:
+          type: string
+          format: date-time
+          description: Fecha y hora en la que finaliza la subasta
+          example: 2026-01-15T23:59:59
+        currentPrice:
+          type: number
+          description: Precio actual de la puja más alta
+          example: 450.5
+        description:
+          type: string
+          description: Detalles y estado del artículo
+          example: "Consola con poco uso, incluye un mando y caja original."
+        id:
+          type: integer
+          format: int64
+          description: Identificador único del artículo en base de datos
+          example: 105
+        image:
+          type: string
+          description: URL de la imagen del producto
+          example: https://miservidor.com/images/ps5.jpg
+        publicationDate:
+          type: string
+          format: date-time
+          description: Fecha de publicación
+          example: 2026-01-01T10:00:00
+        sellerId:
+          type: integer
+          format: int64
+          description: ID del usuario vendedor
+          example: 50
+        sellerName:
+          type: string
+          description: Nombre del vendedor
+          example: juan_99
+        sellerPhotoUrl:
+          type: string
+          description: Foto del vendedor
+          example: https://miservidor.com/images/juan.jpg
+        startingPrice:
+          type: number
+          description: Precio base con el que inició la subasta
+          example: 300.0
+        title:
+          type: string
+          description: Título o nombre del artículo
+          example: PlayStation 5 Edición Digital
+        winnerId:
+          type: integer
+          format: int64
+          description: ID del usuario que va ganando la subasta (puede ser null si
+            nadie ha pujado)
+          example: 88
+        winnerName:
+          type: string
+          description: Nombre de quien va ganando
+          example: ana
+    ArticleUpdateRequest:
+      type: object
+      description: Datos editables de un artículo
+      properties:
+        category:
+          type: string
+          enum:
+          - GENERAL
+          - DEPORTES
+          - ELECTRONICA
+          - MODA
+          - HOGAR
+          - MOTOR
+          - JUGUETES
+          - COLECCIONISMO
+          - LIBROS
+        closingDate:
+          type: string
+          format: date-time
+        description:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        startingPrice:
+          type: number
+          exclusiveMinimum: 0
+        title:
+          type: string
+          maxLength: 100
+          minLength: 0
+      required:
+      - category
+      - closingDate
+      - startingPrice
+      - title
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+    BidRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          exclusiveMinimum: 0
+        articuloId:
+          type: integer
+          format: int64
+        usuarioId:
+          type: integer
+          format: int64
+      required:
+      - amount
+      - articuloId
+    BidResponse:
+      type: object
+      properties:
+        amount:
+          type: number
+        articuloId:
+          type: integer
+          format: int64
+        bid_date:
+          type: string
+          format: date-time
+        id:
+          type: integer
+          format: int64
+        profilePhotoUrl:
+          type: string
+        username:
+          type: string
+        usuarioId:
+          type: integer
+          format: int64
+    ChatConversationResponse:
+      type: object
+      properties:
+        articleImage:
+          type: string
+        articleTitle:
+          type: string
+        chatId:
+          type: integer
+          format: int64
+        lastMessage:
+          type: string
+        lastMessageSenderId:
+          type: integer
+          format: int64
+        lastMessageSenderName:
+          type: string
+        lastMessageTimestamp:
+          type: string
+          format: date-time
+        unread:
+          type: boolean
+    ChatMessage:
+      type: object
+      properties:
+        articleId:
+          type: integer
+          format: int64
+        content:
+          type: string
+        id:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        userId:
+          type: integer
+          format: int64
+        username:
+          type: string
+    ContactResponse:
+      type: object
+      description: Con quién hay que acordar la entrega
+      properties:
+        email:
+          type: string
+        username:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    MyBidResponse:
+      type: object
+      description: "Un artículo en el que has pujado, con tu puja más alta"
+      properties:
+        amount:
+          type: number
+        article:
+          $ref: "#/components/schemas/ArticleResponse"
+        bidDate:
+          type: string
+          format: date-time
+    PasswordChangeRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+        newPassword:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$"
+      required:
+      - currentPassword
+      - newPassword
+    PasswordForgotRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$"
+        token:
+          type: string
+          minLength: 1
+      required:
+      - newPassword
+      - token
+    UserRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          description: Correo electrónico válido
+          example: juan@bitnow.com
+          minLength: 1
+        password:
+          type: string
+          description: "Contraseña segura (Mínimo 8 caracteres, 1 mayúscula, 1 nú\
+            mero)"
+          example: Pass1234!
+          maxLength: 72
+          minLength: 8
+          pattern: "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).*$"
+        profilePhotoUrl:
+          type: string
+          description: URL de la foto de perfil (Opcional)
+          example: https://miservidor.com/images/foto.jpg
+        username:
+          type: string
+          description: Nombre de usuario único
+          example: juan_99
+          maxLength: 50
+          minLength: 3
+          pattern: "^[a-zA-Z0-9áéíóúüñçÁÉÍÓÚÜÑÇ._-]+$"
+      required:
+      - email
+      - password
+      - username
+    UserResponse:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Correo electrónico
+          example: juan@bitnow.com
+        id:
+          type: integer
+          format: int64
+          description: Identificador único del usuario
+          example: 1
+        profilePhotoUrl:
+          type: string
+          description: URL de la foto de perfil
+          example: http://localhost:8080/images/foto.jpg
+        username:
+          type: string
+          description: Nombre de usuario público
+          example: juan_99
+    UserUpdateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          description: Nuevo email (Opcional)
+          example: nuevo@email.com
+        imageFile:
+          type: string
+          format: binary
+          description: Nueva foto de perfil (Opcional)
+        username:
+          type: string
+          description: Nuevo nombre de usuario (Opcional)
+          example: juan_pro_99
+          maxLength: 50
+          minLength: 3
+          pattern: "^[a-zA-Z0-9áéíóúüñçÁÉÍÓÚÜÑÇ._-]+$"
+    WithdrawRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 300
+          minLength: 0
+      required:
+      - reason

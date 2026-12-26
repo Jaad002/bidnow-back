@@ -1,0 +1,10 @@
+# Prueba en un cluster local: bases de datos dentro del cluster y secreto creado a mano.
+config:
+  DB_HOST: mysql
+  DB_PORT: "3306"
+  DB_NAME: bidnow
+  DB_USER: bidnow
+  APP_API_BASE_URL: http://localhost
+  APP_STORAGE_BASE_URL: http://localhost
+  APP_FRONTEND_URL: http://localhost
+route: { environment: local }

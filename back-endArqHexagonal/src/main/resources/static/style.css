@@ -1,0 +1,86 @@
+/* Reset y tipografía */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: #f7f8fa;
+    color: #1a202c;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+
+/* Contenedor central */
+.container {
+    background-color: #ffffff;
+    padding: 60px 50px;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+    max-width: 480px;
+    width: 100%;
+    text-align: center;
+    transition: transform 0.3s ease;
+}
+
+.container:hover {
+    transform: translateY(-5px);
+}
+
+/* Títulos y texto */
+h1 {
+    font-size: 2rem;
+    margin-bottom: 12px;
+    font-weight: 700;
+    color: #111827;
+}
+
+p {
+    font-size: 1rem;
+    margin-bottom: 40px;
+    color: #4b5563;
+}
+
+/* Enlaces estilo tarjetas */
+.links {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.link-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    text-decoration: none;
+    background-color: #2563eb; /* azul profesional */
+    color: #ffffff;
+    font-weight: 600;
+    padding: 16px 22px;
+    border-radius: 12px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+}
+
+.link-btn i {
+    font-size: 1.2rem;
+}
+
+.link-btn:hover {
+    background-color: #1d4ed8;
+    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.4);
+    transform: translateY(-2px);
+}
+
+/* Footer */
+footer {
+    margin-top: 40px;
+    font-size: 0.85rem;
+    color: #6b7280;
+}

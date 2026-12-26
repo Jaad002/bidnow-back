@@ -1,0 +1,9 @@
+# Nada de esto debe llegar al contexto de construcción de la imagen.
+.env
+.env.*
+.git
+.idea
+target
+uploads
+uploads_docker
+docker-compose.yml

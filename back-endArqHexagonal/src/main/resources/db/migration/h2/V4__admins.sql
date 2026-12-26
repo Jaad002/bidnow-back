@@ -1,0 +1,3 @@
+-- Administradores y usuarios bloqueados.
+ALTER TABLE users ADD COLUMN role VARCHAR(20) DEFAULT 'USER' NOT NULL;
+ALTER TABLE users ADD COLUMN blocked BOOLEAN DEFAULT FALSE NOT NULL;

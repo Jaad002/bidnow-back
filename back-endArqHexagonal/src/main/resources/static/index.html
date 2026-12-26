@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Back-End Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet"
+          integrity="sha512-z3gLpd7yknf1YoNbCzqRKc4qyor8gaKU1qmn+CShxbuBusANI9QpRohGBreCFkKxLhei6S9CQXFEbbKuqLg0DA==" crossorigin="anonymous">
+    <style>
+        #server-down-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(33, 37, 41, 0.95);
+            z-index: 9999;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #f8f9fa;
+            font-family: sans-serif;
+            text-align: center;
+        }
+        #server-down-overlay i {
+            font-size: 4rem;
+            color: #dc3545;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Back-End Dashboard</h1>
+    <p>Accede a tus herramientas y documentación</p>
+
+    <div class="links">
+        <a href="/h2-console" class="link-btn" target="_blank">
+            <i class="fas fa-database"></i> Console DB
+        </a>
+        <a href="/swagger-ui/index.html" class="link-btn" target="_blank">
+            <i class="fas fa-book-open"></i> Swagger UI
+        </a>
+        <a href="/v3/api-docs" download="postman_collection.json" class="link-btn">
+            <i class="fas fa-file-import"></i> Import a Postman
+        </a>
+    </div>
+
+    <footer>
+        &copy; 2025 Back-End Dashboard
+    </footer>
+</div>
+
+<div id="server-down-overlay">
+    <i class="fas fa-server"></i>
+    <h1>SERVIDOR DETENIDO</h1>
+    <p>La aplicación Java se ha cerrado o no responde.</p>
+    <p style="font-size: 0.9em; color: #aaa;">Puedes cerrar esta pestaña.</p>
+</div>
+<script>
+    const CHECK_INTERVAL = 2000;
+    const HEALTH_ENDPOINT = '/';
+
+    setInterval(() => {
+        fetch(HEALTH_ENDPOINT, { method: 'HEAD' })
+            .then(response => {
+                if(response.ok || response.status < 600) {
+                    document.getElementById('server-down-overlay').style.display = 'none';
+                }
+            })
+            .catch(() => {
+                window.open('', '_self', '');
+                window.close();
+                document.getElementById('server-down-overlay').style.display = 'flex';
+            });
+    }, CHECK_INTERVAL);
+</script>
+</body>
+</html>

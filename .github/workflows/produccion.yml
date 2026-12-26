@@ -1,0 +1,34 @@
+# Se lanza a mano: Actions > Produccion > Run workflow.
+name: Produccion
+
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        description: Que hacer con produccion
+        type: choice
+        options: [promover, revertir]
+
+permissions:
+  contents: write # escribe en la rama gitops
+
+concurrency: gitops
+
+jobs:
+  produccion:
+    name: ${{ inputs.accion }}
+    runs-on: ubuntu-latest
+    environment: production # aqui se puede exigir la aprobacion de otra persona
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Comprobar staging antes de promover
+        if: inputs.accion == 'promover'
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+        run: python3 scripts/smoke.py "${STAGING_URL:?Crea la variable STAGING_URL}"
+      - name: Aplicar
+        env:
+          ACCION: ${{ inputs.accion }}
+        run: bash deploy/gitops.sh "$ACCION"

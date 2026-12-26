@@ -1,0 +1,20 @@
+# === COMPILACIÓN ===
+target/
+
+# === IDE (IntelliJ) ===
+.idea/
+*.iml
+
+# === ARCHIVOS DE ENTORNO (NUNCA COMMITEAR) ===
+# Contienen credenciales reales: DB passwords, API keys, secrets
+.env
+.env.*
+!.env.example
+
+# === ARCHIVOS LOCALES ===
+uploads/
+uploads_docker/
+uploads_prod_test/
+
+# === DATOS TEMPORALES ===
+articles.json

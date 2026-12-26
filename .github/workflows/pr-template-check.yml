@@ -1,0 +1,21 @@
+name: Check PR Template
+
+on:
+  pull_request:
+    types: [opened, edited]
+
+permissions: {}
+
+jobs:
+  check-template:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check PR body
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const body = context.payload.pull_request.body || "";
+            if (!body.includes("## 📝 Descripción")) {
+              core.setFailed("PR template no rellenada correctamente. Rellene el formulario para poder realizar la Pull Request");
+            }

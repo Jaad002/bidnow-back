@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: bidnow
+  labels: { app: bidnow }
+spec:
+  selector: { app: bidnow }
+  ports:
+    - { name: http, port: 80, targetPort: http }
+    - { name: management, port: 8081, targetPort: management }
+---
+# Solo publica el puerto http. El de management (metricas y salud) queda dentro del cluster.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: bidnow
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Header(`X-Bidnow-Env`, `{{ required "Falta route.environment" .Values.route.environment }}`)
+      services:
+        - { name: bidnow, port: http }

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns="http://www.w3.org/1999/xhtml" lang="es">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="color-scheme" content="light dark">
+    <meta name="supported-color-schemes" content="light dark">
+    <title th:text="${titulo}">BidNow</title>
+    <style>
+        /* RESET BÁSICO */
+        body { margin: 0; padding: 0; width: 100% !important; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+        img { border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+
+        /* ESTILOS RESPONSIVOS (MÓVIL) */
+        @media only screen and (max-width: 600px) {
+            .email-container { width: 100% !important; margin: 0 auto !important; }
+            .padding-box { padding: 20px !important; }
+            .btn { width: 100% !important; display: block !important; box-sizing: border-box; text-align: center; }
+        }
+
+        /* === AJUSTES MODO OSCURO (DARK MODE) === */
+        @media (prefers-color-scheme: dark) {
+            /* Fondo general oscuro */
+            body, .body-bg {
+                background-color: #1a1a1a !important;
+            }
+            /* La tarjeta se vuelve gris oscura para no quemar los ojos */
+            .email-container {
+                background-color: #2d2d2d !important;
+                box-shadow: none !important; /* Quitamos la sombra en modo oscuro porque se ve mal */
+                border: 1px solid #444444 !important; /* Añadimos borde sutil */
+            }
+            /* Ajuste del header para que coincida con la tarjeta */
+            .header-cell {
+                background-color: #2d2d2d !important;
+                border-bottom: 2px solid #0077b6 !important;
+            }
+            /* Textos generales a blanco suave */
+            h1, h2, p, span, strong {
+                color: #e0e0e0 !important;
+            }
+            /* Caja del producto: Fondo un poco más claro que la tarjeta */
+            .product-box {
+                background-color: #383838 !important;
+                border-color: #555555 !important;
+            }
+            /* El título del producto */
+            .product-title {
+                color: #ffffff !important;
+            }
+            /* IMPORTANTE: El logo y el precio en azul deben ser más claros en modo oscuro para leerse bien */
+            .brand-text, .price-text {
+                /* Usamos un cian brillante en vez de azul oscuro para contraste */
+                color: #48cae4 !important;
+                text-shadow: none !important;
+            }
+            /* Footer */
+            .footer-cell {
+                background-color: #111111 !important;
+                color: #888888 !important;
+            }
+        }
+    </style>
+</head>
+<body class="body-bg" style="background-color: #f0f8ff; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; margin: 0; padding: 0;">
+
+<table border="0" cellpadding="0" cellspacing="0" width="100%" class="body-bg" style="background-color: #f0f8ff; padding: 40px 0;">
+    <tr>
+        <td align="center">
+
+            <table border="0" cellpadding="0" cellspacing="0" width="600" class="email-container" style="background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 8px 20px rgba(0, 180, 216, 0.15);">
+
+                <tr>
+                    <td align="center" class="header-cell" style="background-color: #ffffff; padding: 30px 20px; border-bottom: 3px solid #caf0f8;">
+
+                        <table border="0" cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td style="padding-right: 12px; vertical-align: middle;">
+                                    <svg width="52" height="52" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" style="display: block; filter: drop-shadow(0 0 8px rgba(0, 180, 216, 0.4));">
+                                        <defs>
+                                            <linearGradient id="diamond-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#00b4d8" />
+                                                <stop offset="50%" stop-color="#0077b6" />
+                                                <stop offset="100%" stop-color="#03045e" />
+                                            </linearGradient>
+                                            <linearGradient id="diamond-border" x1="0%" y1="0%" x2="100%" y2="100%">
+                                                <stop offset="0%" stop-color="#90e0ef" />
+                                                <stop offset="100%" stop-color="#caf0f8" />
+                                            </linearGradient>
+                                        </defs>
+
+                                        <path d="M40 0 L80 40 L40 80 L0 40 Z" fill="url(#diamond-gradient)" stroke="url(#diamond-border)" stroke-width="2" />
+                                        <path d="M40 0 L80 40 L40 40 Z" fill="rgba(255, 255, 255, 0.15)" />
+                                        <path d="M40 80 L0 40 L40 40 Z" fill="rgba(0, 0, 0, 0.1)" />
+                                        <circle cx="55" cy="25" r="8" fill="white" opacity="0.3" />
+                                        <path d="M32 24 L48 24 L48 32 L32 32 L32 40 L48 40 L48 48 L32 48" stroke="white" stroke-width="2" fill="none" stroke-linecap="round" />
+                                    </svg>
+                                </td>
+
+                                <td style="vertical-align: middle;">
+                                    <span class="brand-text" style="
+                                        font-size: 32px;
+                                        font-weight: 800;
+                                        font-family: 'Helvetica Neue', Arial, sans-serif;
+                                        letter-spacing: -0.5px;
+                                        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+
+                                        /* COLOR ORIGINAL (Light Mode) */
+                                        color: #0077b6;
+
+                                        background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
+                                        -webkit-background-clip: text;
+                                        background-clip: text;
+                                        -webkit-text-fill-color: transparent;
+
+                                        text-decoration: none;
+                                    ">
+                                        BidNow
+                                    </span>
+                                </td>
+                            </tr>
+                        </table>
+
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="padding-box" style="padding: 40px 30px; text-align: center;">
+
+                        <p style="color: #555555; font-size: 18px; margin-bottom: 20px; margin-top: 0;">
+                            Hola <strong style="color: #03045e;" th:text="${usuario}">Usuario</strong>,
+                        </p>
+
+                        <p style="color: #607d8b; font-size: 16px; margin-bottom: 30px; line-height: 1.6;" th:text="${mensaje}">
+                            Mensaje del aviso
+                        </p>
+
+                        <div class="product-box" th:if="${articulo}" style="background-color: #fdfdfd; border: 1px solid #e0e0e0; border-radius: 8px; padding: 25px; margin-bottom: 30px; box-shadow: inset 0 0 10px rgba(0,0,0,0.02);">
+                            <h2 class="product-title" style="margin: 0 0 10px 0; color: #253238; font-size: 22px;" th:text="${articulo}">
+                                Cámara Vintage
+                            </h2>
+                            <p th:if="${precio}" style="margin: 0; color: #e74c3c; font-size: 12px; text-transform: uppercase; font-weight: bold; letter-spacing: 1px;">
+                                Precio
+                            </p>
+                            <div class="price-text" th:if="${precio}" style="font-size: 38px; color: #0077b6; font-weight: 800; margin-top: 5px;" th:text="${precio}">
+                                150 €
+                            </div>
+                        </div>
+
+                        <a href="http://localhost:5173" th:href="${enlace}" class="btn" style="
+                                background: linear-gradient(135deg, #00b4d8 0%, #0077b6 100%);
+                                background-color: #0077b6;
+                                color: #ffffff !important; /* Force white text */
+                                padding: 16px 40px;
+                                border-radius: 50px;
+                                text-decoration: none;
+                                font-weight: bold;
+                                font-size: 16px;
+                                display: inline-block;
+                                box-shadow: 0 4px 15px rgba(0, 119, 182, 0.4);
+                            ">
+                            <span style="color: #ffffff !important;" th:text="${boton}">Abrir BidNow</span>
+                        </a>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="footer-cell" style="background-color: #03045e; padding: 20px; text-align: center; color: #caf0f8; font-size: 12px;">
+                        <p style="margin: 0;">&copy; BidNow</p>
+                    </td>
+                </tr>
+            </table>
+
+            <table border="0" cellpadding="0" cellspacing="0" width="100%">
+                <tr><td height="40">&nbsp;</td></tr>
+            </table>
+
+        </td>
+    </tr>
+</table>
+
+</body>
+</html>

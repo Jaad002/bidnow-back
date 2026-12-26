@@ -1,0 +1,31 @@
+# Valores comunes. Cada entorno cambia solo lo suyo en values-<entorno>.yaml.
+image:
+  repository: "" # lo escribe el pipeline, junto con tag, en image.yaml
+  tag: ""
+
+# Una sola replica: el chat guarda las suscripciones en memoria y, con dos,
+# los mensajes no llegarian a todos. Antes de subirlo hay que usar un broker externo.
+replicas: 1
+
+resources:
+  requests: { cpu: 100m, memory: 512Mi }
+  limits: { memory: 768Mi } # sin limite de CPU: frenaria el arranque de Java
+
+# Configuracion NO secreta (variables de entorno)
+config: {}
+
+# Secret de Kubernetes con las variables secretas.
+secretName: bidnow-secrets
+
+# Si se activa, External Secrets crea ese Secret copiandolo de AWS Secrets Manager.
+externalSecret:
+  enabled: false
+  region: eu-west-1
+  keys: []
+
+# CloudFront anade esta cabecera con el nombre del entorno; Traefik enruta con ella.
+route:
+  environment: ""
+
+monitoring:
+  enabled: false

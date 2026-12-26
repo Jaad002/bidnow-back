@@ -1,0 +1,5 @@
+apiVersion: v2
+name: bidnow
+description: Backend de BidNow
+type: application
+version: 0.1.0

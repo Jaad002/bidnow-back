@@ -1,0 +1,11 @@
+# Backend hexagonal
+/back-endArqHexagonal/ @Jaad002
+
+# GitHub Actions
+/.github/workflows/ @Jaad002
+
+# Docker
+/back-endArqHexagonal/Dockerfile @Jaad002
+
+# Default owner
+* @Jaad002

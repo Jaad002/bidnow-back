@@ -1,0 +1,10 @@
+config:
+  DB_NAME: bidnow_staging
+  DB_USER: bidnow_staging
+externalSecret:
+  enabled: true
+  keys:
+    - bidnow/staging/app # lo rellena Terraform
+    - bidnow/staging/externos # lo rellenas tu: SENDGRID_API_KEY, EMAIL_FROM, SPRING_DATA_MONGODB_URI y APP_ADMIN_EMAILS (opcional)
+route: { environment: staging }
+monitoring: { enabled: true }
